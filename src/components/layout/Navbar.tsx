@@ -17,7 +17,7 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const { totalStyles, totalUnits, hydrated, openDrawer } = useBucket();
+  const { totalCount, hydrated, openDrawer } = useBucket();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -75,9 +75,9 @@ export function Navbar() {
           >
             <ShoppingBag className="h-4 w-4 transition-transform duration-300 group-hover:scale-105" />
             <span>Bucket</span>
-            {hydrated && totalStyles > 0 && (
+            {hydrated && totalCount > 0 && (
               <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-[#B32D1D] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white transition-colors group-hover:bg-[#1F1D1B]">
-                {totalUnits}
+                {totalCount}
               </span>
             )}
           </button>

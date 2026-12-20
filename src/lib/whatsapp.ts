@@ -1,64 +1,63 @@
 import { BRAND_CONTACT } from "@/data/brand";
-import { BucketItem, OrderCustomerDetails } from "@/types/catalog";
+import { Product } from "@/types/catalog";
 
-export interface WhatsAppPayload {
-  message: string;
-  whatsappUrl: string;
+export function getSiteOrigin(): string {
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return window.location.origin;
+  }
+  return (
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+    "https://truly-m-website.vercel.app"
+  );
+}
+
+export function buildOrderSummaryPath(items: Product[]): string {
+  const ids = items.map((item) => item.id).join(",");
+  return `/order?items=${encodeURIComponent(ids)}`;
 }
 
 /**
- * Formats selected Bucket items and customer contact details into a clean,
- * readable WhatsApp order request targeting Truly M's official number.
+ * Builds a minimal, image-first WhatsApp message with zero manual order form
+ * fields—sending only a brief greeting, the visual /order summary link (for
+ * multi-piece selections), and direct product image URL(s).
  */
-export function buildWhatsAppOrderPayload(
-  items: BucketItem[],
-  customer: OrderCustomerDetails
-): WhatsAppPayload {
-  const totalStyles = items.length;
-  const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
+export function buildWhatsAppOrderMessage(
+  items: Product[],
+  origin: string = getSiteOrigin()
+): string {
+  const normalizedOrigin = origin.replace(/\/$/, "");
+  const imageUrls = items.map((item) => `${normalizedOrigin}${item.image}`);
 
-  const lines: string[] = [
-    "TRULY M — ORDER REQUEST",
-    "──────────────────────────",
-    `Name: ${customer.customerName.trim()}`,
-    `Contact: ${customer.emailOrPhone.trim()}`,
-    `Location: ${customer.cityCountry.trim()}`,
-  ];
-
-  if (customer.companyOrStore?.trim()) {
-    lines.push(`Company / Store: ${customer.companyOrStore.trim()}`);
+  if (items.length <= 1) {
+    return [
+      "Hi Truly M, I'd like to order this piece:",
+      "",
+      ...imageUrls,
+    ].join("\n");
   }
 
-  lines.push("", "SELECTED PIECES:");
-
-  items.forEach((item, index) => {
-    const notePart = item.note?.trim() ? ` | Note: ${item.note.trim()}` : "";
-    lines.push(
-      `${index + 1}. [${item.product.id}] ${item.product.title} — Qty: ${item.quantity}${notePart}`
-    );
-  });
-
-  lines.push(
+  const summaryUrl = `${normalizedOrigin}${buildOrderSummaryPath(items)}`;
+  return [
+    "Hi Truly M, I'd like to order these pieces:",
     "",
-    `Summary: ${totalStyles} ${totalStyles === 1 ? "style" : "styles"} · ${totalQuantity} total ${totalQuantity === 1 ? "piece" : "pieces"}`
-  );
+    `View selection: ${summaryUrl}`,
+    "",
+    ...imageUrls,
+  ].join("\n");
+}
 
-  if (customer.orderNotes.trim()) {
-    lines.push("", `Notes: ${customer.orderNotes.trim()}`);
-  }
-
-  lines.push("", "Sent via Truly M Online Catalog");
-
-  const message = lines.join("\n");
-  const whatsappUrl = `https://wa.me/${BRAND_CONTACT.whatsappE164}?text=${encodeURIComponent(
+export function buildWhatsAppDirectOrderUrl(
+  items: Product[],
+  origin: string = getSiteOrigin()
+): string {
+  const message = buildWhatsAppOrderMessage(items, origin);
+  return `https://wa.me/${BRAND_CONTACT.whatsappE164}?text=${encodeURIComponent(
     message
   )}`;
-
-  return { message, whatsappUrl };
 }
 
 /**
- * Builds a general WhatsApp inquiry link for the Contact section form.
+ * Builds a general WhatsApp inquiry link for the homepage Contact section form.
  */
 export function buildWhatsAppInquiryUrl(params: {
   name: string;

@@ -73,9 +73,9 @@ export function CollectionsClient() {
             </div>
           ) : (
             <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#4D453E] sm:text-base">
-              Explore every handcrafted piece across our three signature
-              collections. Select any jacket to inspect details or add pieces
-              directly to your Order Bucket for WhatsApp checkout.
+              Explore all {PRODUCTS.length} one-of-a-kind handcrafted pieces
+              across our three signature collections. Order any piece directly
+              via WhatsApp, or add multiple models to your Bucket.
             </p>
           )}
         </div>

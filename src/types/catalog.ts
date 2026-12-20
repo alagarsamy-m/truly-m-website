@@ -24,17 +24,3 @@ export interface Product {
   image: string;
   featured: boolean;
 }
-
-export interface BucketItem {
-  product: Product;
-  quantity: number;
-  note?: string;
-}
-
-export interface OrderCustomerDetails {
-  customerName: string;
-  emailOrPhone: string;
-  cityCountry: string;
-  companyOrStore?: string;
-  orderNotes: string;
-}

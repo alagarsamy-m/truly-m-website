@@ -8,32 +8,56 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import { BucketItem, Product } from "@/types/catalog";
+import { Product } from "@/types/catalog";
 
-const STORAGE_KEY = "truly-m-bucket-v1";
-const EMPTY_ITEMS: BucketItem[] = [];
+const STORAGE_KEY = "truly-m-bucket-v2";
+const LEGACY_STORAGE_KEY = "truly-m-bucket-v1";
+const EMPTY_ITEMS: Product[] = [];
 
 const listeners = new Set<() => void>();
 let cachedRaw: string | null | undefined = undefined;
-let cachedSnapshot: BucketItem[] = EMPTY_ITEMS;
+let cachedSnapshot: Product[] = EMPTY_ITEMS;
 
-function sanitizeItems(parsed: unknown): BucketItem[] {
-  if (!Array.isArray(parsed)) return EMPTY_ITEMS;
-  return parsed.filter(
-    (entry): entry is BucketItem =>
-      Boolean(entry) &&
-      typeof entry === "object" &&
-      Boolean((entry as BucketItem).product) &&
-      typeof (entry as BucketItem).product.id === "string" &&
-      typeof (entry as BucketItem).quantity === "number" &&
-      (entry as BucketItem).quantity > 0
+function isValidProduct(candidate: unknown): candidate is Product {
+  return (
+    Boolean(candidate) &&
+    typeof candidate === "object" &&
+    typeof (candidate as Product).id === "string" &&
+    typeof (candidate as Product).title === "string" &&
+    typeof (candidate as Product).image === "string" &&
+    typeof (candidate as Product).categorySlug === "string"
   );
 }
 
-function getBucketSnapshot(): BucketItem[] {
+function sanitizeItems(parsed: unknown): Product[] {
+  if (!Array.isArray(parsed)) return EMPTY_ITEMS;
+  const seen = new Set<string>();
+  const result: Product[] = [];
+
+  for (const entry of parsed) {
+    const product = isValidProduct(entry)
+      ? entry
+      : entry &&
+          typeof entry === "object" &&
+          isValidProduct((entry as { product?: unknown }).product)
+        ? (entry as { product: Product }).product
+        : null;
+
+    if (product && !seen.has(product.id)) {
+      seen.add(product.id);
+      result.push(product);
+    }
+  }
+
+  return result;
+}
+
+function getBucketSnapshot(): Product[] {
   if (typeof window === "undefined") return EMPTY_ITEMS;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_STORAGE_KEY);
     if (raw === cachedRaw) return cachedSnapshot;
     cachedRaw = raw;
     if (!raw) {
@@ -48,7 +72,7 @@ function getBucketSnapshot(): BucketItem[] {
   }
 }
 
-function getServerSnapshot(): BucketItem[] {
+function getServerSnapshot(): Product[] {
   return EMPTY_ITEMS;
 }
 
@@ -60,7 +84,7 @@ function subscribeBucket(callback: () => void): () => void {
     };
   }
   const handleStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY) {
+    if (event.key === STORAGE_KEY || event.key === LEGACY_STORAGE_KEY) {
       cachedRaw = undefined;
       callback();
     }
@@ -72,14 +96,13 @@ function subscribeBucket(callback: () => void): () => void {
   };
 }
 
-function updateStoredBucket(
-  updater: (prev: BucketItem[]) => BucketItem[]
-): void {
+function updateStoredBucket(updater: (prev: Product[]) => Product[]): void {
   const prev = getBucketSnapshot();
   const next = updater(prev);
   try {
     const raw = JSON.stringify(next);
     window.localStorage.setItem(STORAGE_KEY, raw);
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     cachedRaw = raw;
     cachedSnapshot = next;
   } catch {
@@ -91,20 +114,16 @@ function updateStoredBucket(
 const emptySubscribe = () => () => {};
 
 interface BucketContextValue {
-  items: BucketItem[];
+  items: Product[];
   isDrawerOpen: boolean;
-  totalStyles: number;
-  totalUnits: number;
+  totalCount: number;
   hydrated: boolean;
   openDrawer: () => void;
   closeDrawer: () => void;
-  addItem: (product: Product, quantity?: number, note?: string) => void;
+  addItem: (product: Product) => void;
   removeItem: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
-  updateItemNote: (productId: string, note: string) => void;
   clearBucket: () => void;
   isInBucket: (productId: string) => boolean;
-  getItemQuantity: (productId: string) => number;
 }
 
 const BucketContext = createContext<BucketContextValue | null>(null);
@@ -125,50 +144,19 @@ export function BucketProvider({ children }: { children: React.ReactNode }) {
   const openDrawer = useCallback(() => setIsDrawerOpen(true), []);
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
 
-  const addItem = useCallback(
-    (product: Product, quantity = 1, note?: string) => {
-      const safeQty = Math.max(1, Math.floor(quantity) || 1);
-      updateStoredBucket((prev) => {
-        const existingIndex = prev.findIndex(
-          (entry) => entry.product.id === product.id
-        );
-        if (existingIndex === -1) {
-          return [...prev, { product, quantity: safeQty, note: note?.trim() }];
-        }
-        return prev.map((entry, idx) =>
-          idx === existingIndex
-            ? {
-                ...entry,
-                quantity: entry.quantity + safeQty,
-                note: note?.trim() ? note.trim() : entry.note,
-              }
-            : entry
-        );
-      });
-    },
-    []
-  );
+  // Strictly enforce at most 1 piece per unique model ID
+  const addItem = useCallback((product: Product) => {
+    updateStoredBucket((prev) => {
+      if (prev.some((entry) => entry.id === product.id)) {
+        return prev;
+      }
+      return [...prev, product];
+    });
+  }, []);
 
   const removeItem = useCallback((productId: string) => {
     updateStoredBucket((prev) =>
-      prev.filter((entry) => entry.product.id !== productId)
-    );
-  }, []);
-
-  const updateQuantity = useCallback((productId: string, quantity: number) => {
-    const safeQty = Math.max(1, Math.floor(quantity) || 1);
-    updateStoredBucket((prev) =>
-      prev.map((entry) =>
-        entry.product.id === productId ? { ...entry, quantity: safeQty } : entry
-      )
-    );
-  }, []);
-
-  const updateItemNote = useCallback((productId: string, note: string) => {
-    updateStoredBucket((prev) =>
-      prev.map((entry) =>
-        entry.product.id === productId ? { ...entry, note } : entry
-      )
+      prev.filter((entry) => entry.id !== productId)
     );
   }, []);
 
@@ -177,55 +165,36 @@ export function BucketProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const isInBucket = useCallback(
-    (productId: string) =>
-      items.some((entry) => entry.product.id === productId),
+    (productId: string) => items.some((entry) => entry.id === productId),
     [items]
   );
 
-  const getItemQuantity = useCallback(
-    (productId: string) =>
-      items.find((entry) => entry.product.id === productId)?.quantity ?? 0,
-    [items]
-  );
-
-  const totalStyles = items.length;
-  const totalUnits = useMemo(
-    () => items.reduce((sum, entry) => sum + entry.quantity, 0),
-    [items]
-  );
+  const totalCount = items.length;
 
   const value = useMemo<BucketContextValue>(
     () => ({
       items,
       isDrawerOpen,
-      totalStyles,
-      totalUnits,
+      totalCount,
       hydrated,
       openDrawer,
       closeDrawer,
       addItem,
       removeItem,
-      updateQuantity,
-      updateItemNote,
       clearBucket,
       isInBucket,
-      getItemQuantity,
     }),
     [
       items,
       isDrawerOpen,
-      totalStyles,
-      totalUnits,
+      totalCount,
       hydrated,
       openDrawer,
       closeDrawer,
       addItem,
       removeItem,
-      updateQuantity,
-      updateItemNote,
       clearBucket,
       isInBucket,
-      getItemQuantity,
     ]
   );
 

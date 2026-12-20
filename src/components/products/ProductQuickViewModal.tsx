@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Minus, Plus, ShoppingBag, X } from "lucide-react";
+import { Check, MessageCircle, ShoppingBag, X } from "lucide-react";
 import { CATEGORY_MAP } from "@/data/categories";
 import { useBucket } from "@/context/BucketContext";
+import { buildWhatsAppDirectOrderUrl } from "@/lib/whatsapp";
 import { Product } from "@/types/catalog";
 
 interface ProductQuickViewModalProps {
@@ -20,18 +21,14 @@ function QuickViewContent({
   product: Product;
   onClose: () => void;
 }) {
-  const { addItem, openDrawer, isInBucket, getItemQuantity } = useBucket();
-  const [quantity, setQuantity] = useState(1);
-  const [note, setNote] = useState("");
-  const [justAdded, setJustAdded] = useState(false);
+  const { addItem, removeItem, openDrawer, isInBucket } = useBucket();
 
   const category = CATEGORY_MAP.get(product.categorySlug);
   const inBucket = isInBucket(product.id);
-  const bucketQty = getItemQuantity(product.id);
 
-  const handleAdd = () => {
-    addItem(product, quantity, note);
-    setJustAdded(true);
+  const handleInstantOrder = () => {
+    const url = buildWhatsAppDirectOrderUrl([product], window.location.origin);
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -96,95 +93,59 @@ function QuickViewContent({
               </div>
             </>
           )}
+
+          <div className="mt-4 rounded-lg border border-[#E5DDD0] bg-white px-4 py-3 text-xs leading-relaxed text-[#5E5750]">
+            <span className="font-semibold text-[#1F1D1B]">
+              One-of-a-Kind Piece:{" "}
+            </span>
+            1 piece available in this exact design. Looking for alternate colors
+            in this model? Ask us directly on WhatsApp.
+          </div>
         </div>
 
-        <div className="mt-8 space-y-4 border-t border-[#E5DDD0] pt-6">
-          <div className="flex items-center justify-between gap-4">
-            <label
-              htmlFor="modal-qty-input"
-              className="text-xs font-semibold uppercase tracking-[0.14em] text-[#4D453E]"
-            >
-              Quantity
-            </label>
-            <div className="inline-flex items-center rounded-md border border-[#DDD5C7] bg-white">
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center text-[#4D453E] transition-colors hover:text-[#B32D1D]"
-                aria-label="Decrease quantity"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <input
-                id="modal-qty-input"
-                type="number"
-                min={1}
-                value={quantity}
-                onChange={(e) =>
-                  setQuantity(Math.max(1, Number(e.target.value) || 1))
-                }
-                className="h-10 w-16 border-x border-[#E5DDD0] text-center text-sm font-semibold text-[#1F1D1B] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => q + 1)}
-                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center text-[#4D453E] transition-colors hover:text-[#B32D1D]"
-                aria-label="Increase quantity"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="modal-note-input"
-              className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#4D453E]"
-            >
-              Size / Custom Note (Optional)
-            </label>
-            <input
-              id="modal-note-input"
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g., Size M, assorted sizing, or custom request"
-              className="mt-1.5 w-full rounded-md border border-[#DDD5C7] bg-white px-3.5 py-2.5 text-sm text-[#1F1D1B] placeholder:text-[#9C928C] focus:border-[#B32D1D] focus:outline-none"
-            />
-          </div>
-
-          <div className="flex flex-col gap-2.5 pt-2 sm:flex-row">
-            <button
-              type="button"
-              onClick={handleAdd}
-              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md bg-[#B32D1D] px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#962215]"
-            >
-              {justAdded ? (
-                <>
-                  <Check className="h-4 w-4" />
-                  <span>Added to Bucket</span>
-                </>
-              ) : (
-                <>
-                  <ShoppingBag className="h-4 w-4" />
-                  <span>Add to Bucket</span>
-                </>
-              )}
-            </button>
-
-            {inBucket && (
+        <div className="mt-8 flex flex-col gap-3 border-t border-[#E5DDD0] pt-6 sm:flex-row">
+          {inBucket ? (
+            <div className="flex flex-1 items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   openDrawer();
                 }}
-                className="inline-flex cursor-pointer items-center justify-center rounded-md border border-[#1F1D1B] bg-transparent px-5 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#1F1D1B] transition-colors hover:bg-[#1F1D1B] hover:text-white"
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border border-[#B32D1D]/40 bg-[#B32D1D]/8 px-4 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#B32D1D] transition-colors hover:bg-[#B32D1D] hover:text-white"
               >
-                Open Bucket ({bucketQty})
+                <Check className="h-4 w-4" />
+                <span>In Bucket · View</span>
               </button>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={() => removeItem(product.id)}
+                className="inline-flex h-[46px] w-11 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[#DDD5C7] bg-white text-[#5E5750] transition-colors hover:border-[#B32D1D] hover:text-[#B32D1D]"
+                aria-label={`Remove ${product.id} from bucket`}
+                title="Remove from Bucket"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => addItem(product)}
+              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border border-[#1F1D1B] bg-transparent px-5 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#1F1D1B] transition-colors hover:bg-[#1F1D1B] hover:text-white"
+            >
+              <ShoppingBag className="h-4 w-4" />
+              <span>Add to Bucket</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleInstantOrder}
+            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md bg-[#B32D1D] px-5 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#962215]"
+          >
+            <MessageCircle className="h-4 w-4" />
+            <span>Order Now</span>
+          </button>
         </div>
       </div>
     </motion.div>

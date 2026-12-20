@@ -23,9 +23,9 @@ export function FeaturedProductsSection() {
               Featured Pieces
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#5E5750]">
-              A curated glimpse of six pieces across our three collections. Add
-              your selections directly to your Bucket and place your order over
-              WhatsApp.
+              A curated glimpse of six one-of-a-kind pieces across our three
+              collections. Order any piece immediately on WhatsApp, or add
+              multiple models to your Bucket.
             </p>
           </div>
 

@@ -2,8 +2,9 @@
 
 import React from "react";
 import Image from "next/image";
-import { Check, Eye, Plus, ShoppingBag } from "lucide-react";
+import { Check, Eye, MessageCircle, ShoppingBag, X } from "lucide-react";
 import { useBucket } from "@/context/BucketContext";
+import { buildWhatsAppDirectOrderUrl } from "@/lib/whatsapp";
 import { Product } from "@/types/catalog";
 
 interface ProductCardProps {
@@ -17,11 +18,14 @@ export function ProductCard({
   onQuickView,
   priority = false,
 }: ProductCardProps) {
-  const { addItem, hydrated, isInBucket, getItemQuantity, openDrawer } =
-    useBucket();
+  const { addItem, removeItem, hydrated, isInBucket, openDrawer } = useBucket();
 
   const inBucket = hydrated && isInBucket(product.id);
-  const currentQty = hydrated ? getItemQuantity(product.id) : 0;
+
+  const handleInstantOrder = () => {
+    const url = buildWhatsAppDirectOrderUrl([product], window.location.origin);
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-[#E5DDD0] bg-[#FDFBF7] shadow-artisan transition-all duration-500 hover:border-[#C2B3A0] hover:shadow-artisan-lg">
@@ -66,37 +70,46 @@ export function ProductCard({
           </h3>
         </div>
 
-        <div className="mt-4 flex items-center gap-2 pt-3 border-t border-[#EFE8DC]">
+        <div className="mt-4 flex items-center gap-2 border-t border-[#EFE8DC] pt-3">
           {inBucket ? (
-            <>
+            <div className="flex flex-1 items-center gap-1">
               <button
                 type="button"
                 onClick={openDrawer}
-                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#B32D1D]/30 bg-[#B32D1D]/8 px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#B32D1D] transition-colors hover:bg-[#B32D1D] hover:text-white"
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#B32D1D]/30 bg-[#B32D1D]/8 px-2.5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#B32D1D] transition-colors hover:bg-[#B32D1D] hover:text-white"
               >
-                <Check className="h-3.5 w-3.5" />
-                <span>In Bucket ({currentQty})</span>
+                <Check className="h-3.5 w-3.5 shrink-0" />
+                <span>In Bucket</span>
               </button>
               <button
                 type="button"
-                onClick={() => addItem(product, 1)}
-                className="inline-flex cursor-pointer items-center justify-center rounded-md border border-[#E5DDD0] bg-[#FAF7F2] px-3 py-2.5 text-xs font-semibold text-[#1F1D1B] transition-colors hover:border-[#1F1D1B] hover:bg-[#1F1D1B] hover:text-white"
-                aria-label={`Add one more of ${product.id} to bucket`}
-                title="Add +1"
+                onClick={() => removeItem(product.id)}
+                className="inline-flex h-[38px] w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[#E5DDD0] bg-[#FAF7F2] text-[#5E5750] transition-colors hover:border-[#B32D1D] hover:text-[#B32D1D]"
+                aria-label={`Remove ${product.id} from bucket`}
+                title="Remove from Bucket"
               >
-                <Plus className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
-            </>
+            </div>
           ) : (
             <button
               type="button"
-              onClick={() => addItem(product, 1)}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-[#1F1D1B] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FAF7F2] transition-all duration-300 hover:bg-[#B32D1D]"
+              onClick={() => addItem(product)}
+              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#DDD5C7] bg-[#FAF7F2] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.11em] text-[#1F1D1B] transition-colors hover:border-[#1F1D1B] hover:bg-white"
             >
-              <ShoppingBag className="h-3.5 w-3.5" />
+              <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
               <span>Add to Bucket</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={handleInstantOrder}
+            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[#1F1D1B] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.11em] text-[#FAF7F2] transition-colors hover:bg-[#B32D1D]"
+          >
+            <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+            <span>Order Now</span>
+          </button>
         </div>
       </div>
     </article>

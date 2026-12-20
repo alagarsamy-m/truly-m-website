@@ -4,23 +4,23 @@ import { Compass, MessageCircle, ShoppingBag } from "lucide-react";
 const STEPS = [
   {
     number: "01",
-    title: "Curate Your Pieces",
+    title: "Choose One-of-a-Kind Pieces",
     description:
-      "Browse Kantha, Vintage Handwoven, and Bloom Reversible designs—each identified with a unique piece ID for effortless selection.",
+      "Every jacket is an authentic, single-piece design (1 available per model). Looking for alternate colors in the same style? Simply ask on WhatsApp.",
     icon: Compass,
   },
   {
     number: "02",
-    title: "Build Your Bucket",
+    title: "Order Now or Save to Bucket",
     description:
-      "Add pieces to your Order Bucket, specify quantities for single items or larger orders, and attach any sizing or preference notes.",
+      "Tap Order Now on any jacket for instant single-piece checkout, or add multiple different models into your Bucket to send together.",
     icon: ShoppingBag,
   },
   {
     number: "03",
-    title: "Order via WhatsApp",
+    title: "Instant WhatsApp Redirect",
     description:
-      "Submit your curated bucket straight to our WhatsApp studio desk with one tap for prompt confirmation and worldwide fulfillment.",
+      "Your selection redirects straight to WhatsApp with the product images—no order forms required. Everything else is arranged personally.",
     icon: MessageCircle,
   },
 ];
@@ -31,7 +31,7 @@ export function HowItWorksSection() {
       <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-10">
         <div className="text-center">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#B32D1D]">
-            Seamless Online Ordering
+            Effortless WhatsApp Ordering
           </p>
           <h2 className="mt-2 font-serif text-3xl font-light tracking-tight text-[#1F1D1B] sm:text-4xl">
             From Studio Craft to Your Doorstep
